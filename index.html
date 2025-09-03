@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>DNA → RNA → Proteína</title>
+  <title>DNA ↔ RNA ↔ Proteína</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -16,8 +16,8 @@
     }
 
     .container {
-      width: 90%;
-      max-width: 900px;
+      width: 95%;
+      max-width: 1000px;
       background: #fff;
       margin: 20px auto;
       padding: 25px;
@@ -44,7 +44,7 @@
 
     button {
       display: block;
-      margin: 0 auto;
+      margin: 0 auto 15px;
       padding: 12px 25px;
       background: #4CAF50;
       color: white;
@@ -54,9 +54,7 @@
       font-size: 16px;
     }
 
-    button:hover {
-      background: #45a049;
-    }
+    button:hover { background: #45a049; }
 
     .resultado {
       margin-top: 20px;
@@ -66,15 +64,10 @@
       border: 1px solid #ddd;
     }
 
-    .bloco {
-      margin-bottom: 15px;
-    }
+    .bloco { margin-bottom: 15px; }
+    .bloco b { color: #444; }
 
-    .bloco b {
-      color: #444;
-    }
-
-    .rna-trincas {
+    .rna-trincas, .dna-trincas {
       font-family: monospace;
       font-size: 16px;
       background: #f0f0f0;
@@ -98,26 +91,33 @@
 
     tr:nth-child(even) { background: #f9f9f9; }
 
-    .start {
-      color: green;
-      font-weight: bold;
+    .start { color: green; font-weight: bold; }
+    .stop { color: red; font-weight: bold; }
+    .amino { color: #0056b3; font-weight: bold; }
+
+    .toggle {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 10px;
+      gap: 15px;
     }
 
-    .stop {
-      color: red;
+    .toggle label {
       font-weight: bold;
-    }
-
-    .amino {
-      color: #0056b3;
-      font-weight: bold;
+      color: #333;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Transcrição e Tradução Genética</h1>
-    <textarea id="dna" placeholder="Digite a sequência de DNA (fita molde)"></textarea>
+
+    <div class="toggle">
+      <label><input type="radio" name="tipo" value="dna" checked> DNA (FITA MOLDE)</label>
+      <label><input type="radio" name="tipo" value="rna"> RNA MENSAGEIRO</label>
+    </div>
+
+    <textarea id="sequencia" placeholder="Digite a sequência de DNA (fita molde) ou RNA"></textarea>
     <button onclick="processar()">Processar</button>
     <div class="resultado" id="resultado"></div>
   </div>
@@ -151,7 +151,7 @@
       "GGU":"Glicina","GGC":"Glicina","GGA":"Glicina","GGG":"Glicina"
     };
 
-    // Transcrição DNA → RNA
+    // Transcrição DNA (molde) → RNA
     function transcreverDNAparaRNA(dna) {
       let rna = "";
       for (let base of dna) {
@@ -161,6 +161,30 @@
         else if (base === "G") rna += "C";
       }
       return rna;
+    }
+
+    // RNA → DNA molde
+    function transcreverRNAparaDNA(rna) {
+      let dna = "";
+      for (let base of rna) {
+        if (base === "U") dna += "A";
+        else if (base === "A") dna += "T";
+        else if (base === "C") dna += "G";
+        else if (base === "G") dna += "C";
+      }
+      return dna;
+    }
+
+    // DNA molde → DNA codificante
+    function moldeParaCodificante(molde) {
+      let codificante = "";
+      for (let base of molde) {
+        if (base === "A") codificante += "T";
+        else if (base === "T") codificante += "A";
+        else if (base === "C") codificante += "G";
+        else if (base === "G") codificante += "C";
+      }
+      return codificante;
     }
 
     // Tradução RNA → Proteína
@@ -187,19 +211,31 @@
 
     // Função principal
     function processar() {
-      let dna = document.getElementById("dna").value.toUpperCase().replace(/\s/g, "");
-      if (!dna) {
-        document.getElementById("resultado").innerHTML = "<b>Erro:</b> Digite uma sequência de DNA.";
+      let tipo = document.querySelector('input[name="tipo"]:checked').value;
+      let seq = document.getElementById("sequencia").value.toUpperCase().replace(/\s/g, "");
+      if (!seq) {
+        document.getElementById("resultado").innerHTML = "<b>Erro:</b> Digite uma sequência.";
         return;
       }
 
-      let rna = transcreverDNAparaRNA(dna);
+      let dnaMolde, dnaCod, rna;
+      if (tipo === "dna") {
+        dnaMolde = seq;
+        rna = transcreverDNAparaRNA(seq);
+        dnaCod = moldeParaCodificante(dnaMolde);
+      } else {
+        rna = seq;
+        dnaMolde = transcreverRNAparaDNA(seq);
+        dnaCod = moldeParaCodificante(dnaMolde);
+      }
+
       let trincas = rna.match(/.{1,3}/g) || [];
       let proteina = traduzirRNA(rna);
 
       // Saída formatada
       let html = `
-        <div class="bloco"><b>DNA:</b><br>${dna}</div>
+        <div class="bloco"><b>DNA (fita molde):</b><br><span class="dna-trincas">${dnaMolde}</span></div>
+        <div class="bloco"><b>DNA (fita codificante):</b><br><span class="dna-trincas">${dnaCod}</span></div>
         <div class="bloco"><b>RNA mensageiro (trincas):</b><br>
           <span class="rna-trincas">${trincas.join(" ")}</span>
         </div>
